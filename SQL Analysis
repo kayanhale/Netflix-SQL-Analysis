@@ -1,0 +1,144 @@
+-- =========================
+-- DATABASE SETUP
+-- =========================
+CREATE DATABASE NetflixDB;
+USE NetflixDB;
+
+-- =========================
+-- TABLES
+-- =========================
+CREATE TABLE Users (
+    user_id INT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    subscription_type VARCHAR(50)
+);
+
+CREATE TABLE Movies (
+    movie_id INT PRIMARY KEY,
+    title VARCHAR(100),
+    genre VARCHAR(50),
+    release_year INT,
+    duration INT
+);
+
+CREATE TABLE WatchHistory (
+    watch_id INT PRIMARY KEY,
+    user_id INT,
+    movie_id INT,
+    watch_date DATE,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id),
+    FOREIGN KEY (movie_id) REFERENCES Movies(movie_id)
+);
+
+CREATE TABLE Ratings (
+    rating_id INT PRIMARY KEY,
+    user_id INT,
+    movie_id INT,
+    rating INT CHECK (rating BETWEEN 1 AND 5),
+    FOREIGN KEY (user_id) REFERENCES Users(user_id),
+    FOREIGN KEY (movie_id) REFERENCES Movies(movie_id)
+);
+
+-- =========================
+-- SAMPLE DATA
+-- =========================
+INSERT INTO Users VALUES
+(1, 'Ali', 'ali@mail.com', 'Premium'),
+(2, 'Ayşe', 'ayse@mail.com', 'Standard'),
+(3, 'Mehmet', 'mehmet@mail.com', 'Basic');
+
+INSERT INTO Movies VALUES
+(1, 'Inception', 'Sci-Fi', 2010, 148),
+(2, 'The Dark Knight', 'Action', 2008, 152),
+(3, 'Interstellar', 'Sci-Fi', 2014, 169),
+(4, 'Titanic', 'Romance', 1997, 195);
+
+INSERT INTO WatchHistory VALUES
+(1, 1, 1, '2025-01-01'),
+(2, 1, 2, '2025-01-02'),
+(3, 2, 3, '2025-01-03'),
+(4, 3, 4, '2025-01-04'),
+(5, 2, 1, '2025-01-05');
+
+INSERT INTO Ratings VALUES
+(1, 1, 1, 5),
+(2, 1, 2, 4),
+(3, 2, 3, 5),
+(4, 3, 4, 3),
+(5, 2, 1, 4);
+
+-- =========================
+-- INDEX (PERFORMANCE)
+-- =========================
+CREATE INDEX idx_user_watch ON WatchHistory(user_id);
+CREATE INDEX idx_movie_rating ON Ratings(movie_id);
+
+-- =========================
+-- ANALYSIS QUERIES
+-- =========================
+
+-- Most Watched Movies
+SELECT m.title, COUNT(w.watch_id) AS watch_count
+FROM Movies m
+JOIN WatchHistory w ON m.movie_id = w.movie_id
+GROUP BY m.title
+ORDER BY watch_count DESC;
+
+-- Top Rated Movies
+SELECT m.title, AVG(r.rating) AS avg_rating
+FROM Movies m
+JOIN Ratings r ON m.movie_id = r.movie_id
+GROUP BY m.title
+ORDER BY avg_rating DESC;
+
+-- User Activity
+SELECT u.name, COUNT(w.watch_id) AS total_watched
+FROM Users u
+LEFT JOIN WatchHistory w ON u.user_id = w.user_id
+GROUP BY u.name;
+
+-- Most Popular Genre
+SELECT m.genre, COUNT(*) AS total_watches
+FROM Movies m
+JOIN WatchHistory w ON m.movie_id = w.movie_id
+GROUP BY m.genre
+ORDER BY total_watches DESC;
+
+-- Most Active User
+SELECT u.name, COUNT(w.watch_id) AS activity
+FROM Users u
+JOIN WatchHistory w ON u.user_id = w.user_id
+GROUP BY u.name
+ORDER BY activity DESC
+LIMIT 1;
+
+-- =========================
+-- VIEW
+-- =========================
+CREATE VIEW TopRatedMovies AS
+SELECT m.title, AVG(r.rating) AS avg_rating
+FROM Movies m
+JOIN Ratings r ON m.movie_id = r.movie_id
+GROUP BY m.title;
+
+-- =========================
+-- STORED PROCEDURE
+-- =========================
+DELIMITER //
+
+CREATE PROCEDURE RecommendMovies(IN userId INT)
+BEGIN
+    SELECT title
+    FROM Movies
+    WHERE movie_id NOT IN (
+        SELECT movie_id
+        FROM WatchHistory
+        WHERE user_id = userId
+    );
+END //
+
+DELIMITER ;
+
+-- Call Example
+CALL RecommendMovies(1);
