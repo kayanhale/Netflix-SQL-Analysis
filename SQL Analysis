@@ -1,12 +1,8 @@
--- =========================
 -- DATABASE SETUP
--- =========================
 CREATE DATABASE NetflixDB;
 USE NetflixDB;
 
--- =========================
 -- TABLES
--- =========================
 CREATE TABLE Users (
     user_id INT PRIMARY KEY,
     name VARCHAR(100),
@@ -40,9 +36,7 @@ CREATE TABLE Ratings (
     FOREIGN KEY (movie_id) REFERENCES Movies(movie_id)
 );
 
--- =========================
 -- SAMPLE DATA
--- =========================
 INSERT INTO Users VALUES
 (1, 'Ali', 'ali@mail.com', 'Premium'),
 (2, 'Ayşe', 'ayse@mail.com', 'Standard'),
@@ -68,16 +62,11 @@ INSERT INTO Ratings VALUES
 (4, 3, 4, 3),
 (5, 2, 1, 4);
 
--- =========================
 -- INDEX (PERFORMANCE)
--- =========================
 CREATE INDEX idx_user_watch ON WatchHistory(user_id);
 CREATE INDEX idx_movie_rating ON Ratings(movie_id);
 
--- =========================
 -- ANALYSIS QUERIES
--- =========================
-
 -- Most Watched Movies
 SELECT m.title, COUNT(w.watch_id) AS watch_count
 FROM Movies m
@@ -112,19 +101,14 @@ JOIN WatchHistory w ON u.user_id = w.user_id
 GROUP BY u.name
 ORDER BY activity DESC
 LIMIT 1;
-
--- =========================
 -- VIEW
--- =========================
 CREATE VIEW TopRatedMovies AS
 SELECT m.title, AVG(r.rating) AS avg_rating
 FROM Movies m
 JOIN Ratings r ON m.movie_id = r.movie_id
 GROUP BY m.title;
 
--- =========================
 -- STORED PROCEDURE
--- =========================
 DELIMITER //
 
 CREATE PROCEDURE RecommendMovies(IN userId INT)
